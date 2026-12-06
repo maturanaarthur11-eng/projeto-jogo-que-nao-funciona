@@ -6,6 +6,12 @@ public class PlayerMovement2D : MonoBehaviour
 {
     public float moveSpeed = 5f;
 
+    [Header("Profundidade / Ordem de Renderização (Eixo Y)")]
+    public bool ordenarPorEixoY = true;
+    [Tooltip("Multiplicador para converter posição Y em sortingOrder (ex: -100)")]
+    public float multiplicadorOrdemY = -100f;
+    public int offsetOrdemBase = 0;
+
     [Header("Parâmetros do Animator")]
     public string paramIsWalk = "isWalk";
     [Tooltip("Bool no Animator que puxa o personagem de volta para o estado parado/idle")]
@@ -79,6 +85,7 @@ public class PlayerMovement2D : MonoBehaviour
 
     private Rigidbody2D rb;
     private Animator animator;
+    private SpriteRenderer spriteRenderer;
 
     private Vector2 movement;
     private bool facingRight = true;
@@ -118,6 +125,7 @@ public class PlayerMovement2D : MonoBehaviour
 
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
 
         if (rb != null)
         {
@@ -140,7 +148,45 @@ public class PlayerMovement2D : MonoBehaviour
         RegistrarListenerHitbox(hitboxCabecada);
 
         DesativarTodasHitboxes();
+        IgnorarColisaoFisicaComInimigos();
         AtualizarEstadosAnimacao(false);
+        AtualizarOrdemRenderizacaoPorY();
+    }
+
+    public void IgnorarColisaoFisicaComInimigos()
+    {
+        Collider2D[] meusColliders = GetComponentsInChildren<Collider2D>(true);
+        InimigoBeatEmUp[] inimigos = FindObjectsByType<InimigoBeatEmUp>(FindObjectsSortMode.None);
+
+        foreach (Collider2D meuCol in meusColliders)
+        {
+            if (meuCol == null || meuCol.isTrigger) continue;
+
+            foreach (InimigoBeatEmUp inimigo in inimigos)
+            {
+                if (inimigo == null) continue;
+
+                Collider2D[] collidersInimigo = inimigo.GetComponentsInChildren<Collider2D>(true);
+                foreach (Collider2D colInimigo in collidersInimigo)
+                {
+                    if (colInimigo == null || colInimigo.isTrigger) continue;
+                    Physics2D.IgnoreCollision(meuCol, colInimigo, true);
+                }
+            }
+        }
+    }
+
+    void LateUpdate()
+    {
+        AtualizarOrdemRenderizacaoPorY();
+    }
+
+    void AtualizarOrdemRenderizacaoPorY()
+    {
+        if (!ordenarPorEixoY || spriteRenderer == null) return;
+
+        // Menor Y (mais baixo na tela) -> maior sortingOrder (fica na frente)
+        spriteRenderer.sortingOrder = Mathf.RoundToInt(transform.position.y * multiplicadorOrdemY) + offsetOrdemBase;
     }
 
     void RegistrarListenerHitbox(BoxCollider2D hitbox)
@@ -186,7 +232,6 @@ public class PlayerMovement2D : MonoBehaviour
             }
             else if (distanciaPercorrida >= distanciaMaximaCorrida)
             {
-                // Não encontrou inimigo: para a corrida e volta para o estado parado (idle)
                 CancelarCorridaCabecada();
             }
         }
@@ -557,7 +602,6 @@ public class PlayerMovement2D : MonoBehaviour
             int danoFinal = (golpeAtualEhCabecada && cabecadaMataNaHora) ? inimigo.vidaMaxima : danoHitboxAtual;
             inimigo.ReceberDano(danoFinal, knockbackHitboxAtual, dirX);
 
-            // Se o inimigo foi derrotado na cabeçada, encerra a cabeçada e volta para o estado parado (idle)
             if (golpeAtualEhCabecada && cabecadaMataNaHora)
             {
                 FinalizarCabecadaParaIdle();

@@ -15,7 +15,7 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - clamp
   - 
   - 
   - 
@@ -40,6 +40,9 @@ TagManager:
   m_SortingLayers:
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: clamp
+    uniqueID: 3250114069
     locked: 0
   m_RenderingLayers:
   - Default
