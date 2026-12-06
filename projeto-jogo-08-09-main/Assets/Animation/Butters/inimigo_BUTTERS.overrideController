@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: inimigo_BUTTERS
+  m_Controller: {fileID: 9100000, guid: b7cf34381baa62242811558d693e2128, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: a4e445dff4921ac40993b05a2c80f0b1, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7ba74dfda55464d45b024378e22c2f2b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: db7d436e2e3fe294b945af25d165c56e, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 166a7bf6f35a02349a42d90cd6aff97d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 47642c917d76bca43bcfd1d0a16033a1, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: a5526402e10deca41aed517dc4b5f058, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 62dcfa838c3a357488e5c798ed2b3edc, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 1864cfd3153cc9941b8c8603b725c7a1, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 98a010d06a0f42a49871962fd82e76ab, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 723ecffb4bce43941ae56f7b540f9e8c, type: 2}

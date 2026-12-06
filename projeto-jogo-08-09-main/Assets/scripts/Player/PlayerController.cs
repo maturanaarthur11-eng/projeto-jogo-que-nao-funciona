@@ -431,6 +431,22 @@ public class PlayerMovement2D : MonoBehaviour
         AtualizarEstadosAnimacao(false);
     }
 
+    public void CurarPorcentagem(float porcentagem)
+    {
+        if (estaMorto || porcentagem <= 0f || vidaMaxima <= 0) return;
+
+        int quantidadeCura = Mathf.Max(1, Mathf.RoundToInt(vidaMaxima * porcentagem));
+        vidaAtual = Mathf.Min(vidaAtual + quantidadeCura, vidaMaxima);
+
+        if (barraDeVida != null)
+        {
+            barraDeVida.AtualizarPorcentagemVida(vidaAtual, vidaMaxima);
+        }
+
+        float porcentagemAtual = vidaMaxima > 0 ? ((float)vidaAtual / vidaMaxima) * 100f : 0f;
+        Debug.Log($"Player curou {quantidadeCura} de vida ({porcentagem * 100f:0.#}%)! Vida atual: {vidaAtual}/{vidaMaxima} ({porcentagemAtual:0.#}%)");
+    }
+
     public void ReceberDano(int quantidadeDano, float forcaEmpurrao = 0f, int direcaoEmpurraoX = 0)
     {
         if (estaMorto || quantidadeDano <= 0) return;

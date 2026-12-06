@@ -5,6 +5,9 @@ public class InimigoBeatEmUp : MonoBehaviour
 {
     [Header("Referências")]
     public Transform player;
+    [Tooltip("Objeto de coração na Hierarchy (ou Prefab) que pode aparecer ao derrotar o inimigo")]
+    public GameObject coracaoObjeto;
+    [Range(0f, 1f)] public float chanceDropCoracao = 0.25f;
 
     [Header("Profundidade / Ordem de Renderização (Eixo Y)")]
     public bool ordenarPorEixoY = true;
@@ -32,10 +35,12 @@ public class InimigoBeatEmUp : MonoBehaviour
     public float distanciaAtaqueX = 1.35f; // Distância horizontal para bater
     public float margemY = 0.45f;         // Tolerância vertical para aceitar o golpe
     public float cooldownAtaque = 0.65f;   // Pausa entre golpes
+    [Tooltip("Deslocamento mínimo do Player para o inimigo considerar que ele andou")]
+    public float toleranciaMovimentoPlayer = 0.08f;
 
     [Header("Movimento Contínuo em Várias Direções")]
-    public float tempoMinimoTrocaDirecao = 0.45f;
-    public float tempoMaximoTrocaDirecao = 1.25f;
+    public float tempoMinimoTrocaDirecao = 0.55f;
+    public float tempoMaximoTrocaDirecao = 1.35f;
     [Tooltip("Peso da tendência de rodear/flanquear quando não há vaga perto do Player")]
     [Range(0f, 1f)] public float pesoRodeio = 0.75f;
 
@@ -71,6 +76,7 @@ public class InimigoBeatEmUp : MonoBehaviour
     private bool estaMorto = false;
     private bool estaTomandoDano = false;
     private bool temVagaPerto = false;
+    private bool esperandoPlayerAndar = false;
 
     private float tempoFimHitstun = 0f;
     private float tempoFimKnockback = 0f;
@@ -84,6 +90,7 @@ public class InimigoBeatEmUp : MonoBehaviour
     private int sentidoOrbita = 1;
     private Vector2 ultimaPosicaoChecada;
     private float tempoUltimaChecagemPosicao = 0f;
+    private Vector2 ultimaPosicaoPlayer;
 
     private BoxCollider2D hitboxAtual;
     private int danoHitboxAtual = 0;
@@ -100,6 +107,11 @@ public class InimigoBeatEmUp : MonoBehaviour
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
 
+        if (coracaoObjeto != null && coracaoObjeto.scene.IsValid())
+        {
+            coracaoObjeto.SetActive(false);
+        }
+
         if (rb != null)
         {
             rb.gravityScale = 0f;
@@ -113,6 +125,11 @@ public class InimigoBeatEmUp : MonoBehaviour
             {
                 player = jogadorObj.transform;
             }
+        }
+
+        if (player != null)
+        {
+            ultimaPosicaoPlayer = player.position;
         }
 
         sentidoOrbita = Random.Range(0, 2) == 0 ? 1 : -1;
@@ -205,6 +222,16 @@ public class InimigoBeatEmUp : MonoBehaviour
             velocidadeKnockback = Vector2.zero;
         }
 
+        if (player != null)
+        {
+            float deslocamentoPlayer = Vector2.Distance(player.position, ultimaPosicaoPlayer);
+            if (deslocamentoPlayer > toleranciaMovimentoPlayer)
+            {
+                esperandoPlayerAndar = false;
+                ultimaPosicaoPlayer = player.position;
+            }
+        }
+
         AtualizarJanelaHitbox();
 
         if (estaAtacando && Time.time >= tempoFimAtaque)
@@ -212,18 +239,24 @@ public class InimigoBeatEmUp : MonoBehaviour
             estaAtacando = false;
             DesativarTodasHitboxes();
             proximoAtaqueDisponivel = Time.time + cooldownAtaque;
-            EscolherNovaDirecao(true);
+            ultimaPosicaoChecada = transform.position;
+            tempoUltimaChecagemPosicao = Time.time;
+
+            if (!esperandoPlayerAndar)
+            {
+                EscolherNovaDirecao(true);
+            }
         }
 
-        if (!estaAtacando && !estaTomandoDano && Time.time >= proximoTempoTrocaDirecao)
+        if (!estaAtacando && !estaTomandoDano && !esperandoPlayerAndar && Time.time >= proximoTempoTrocaDirecao)
         {
             EscolherNovaDirecao(false);
         }
 
-        if (!estaAtacando && !estaTomandoDano && velocidadeKnockback.sqrMagnitude <= 0.001f && Time.time - tempoUltimaChecagemPosicao >= 0.25f)
+        if (!estaAtacando && !estaTomandoDano && !esperandoPlayerAndar && velocidadeKnockback.sqrMagnitude <= 0.001f && Time.time - tempoUltimaChecagemPosicao >= 0.35f)
         {
             float deslocamento = Vector2.Distance(transform.position, ultimaPosicaoChecada);
-            if (deslocamento < 0.04f)
+            if (deslocamento < 0.03f)
             {
                 EscolherNovaDirecao(true);
             }
@@ -264,21 +297,39 @@ public class InimigoBeatEmUp : MonoBehaviour
         {
             float diffX = player.position.x - transform.position.x;
             float diffY = player.position.y - transform.position.y;
+            bool naPosicaoDeBater = Mathf.Abs(diffX) <= distanciaAtaqueX && Mathf.Abs(diffY) <= margemY;
 
-            if (Mathf.Abs(diffX) <= distanciaAtaqueX && Mathf.Abs(diffY) <= margemY && Time.time >= proximoAtaqueDisponivel)
+            if (naPosicaoDeBater)
             {
-                if (Mathf.Abs(diffX) > 0.01f)
+                if (!esperandoPlayerAndar)
                 {
-                    transform.localScale = new Vector3(Mathf.Sign(diffX), 1f, 1f);
+                    esperandoPlayerAndar = true;
+                    ultimaPosicaoPlayer = player.position;
                 }
-                ExecutarSocoAleatorio();
+
+                PararMovimento();
+                AtualizarAnimacaoMovimento(false);
+                OlharParaPlayer(diffX);
+
+                if (Time.time >= proximoAtaqueDisponivel)
+                {
+                    ExecutarSocoAleatorio();
+                }
                 return;
             }
 
-            if (Mathf.Abs(diffX) <= distanciaAtaqueX * 1.25f && Mathf.Abs(diffY) > margemY * 0.6f)
+            if (esperandoPlayerAndar && !naPosicaoDeBater)
+            {
+                esperandoPlayerAndar = false;
+                ultimaPosicaoChecada = transform.position;
+                tempoUltimaChecagemPosicao = Time.time;
+                EscolherNovaDirecao(true);
+            }
+
+            if (!esperandoPlayerAndar && Mathf.Abs(diffX) <= distanciaAtaqueX * 1.2f && Mathf.Abs(diffY) > margemY * 0.65f)
             {
                 float dirY = Mathf.Sign(diffY);
-                float dirX = Mathf.Abs(diffX) > distanciaAtaqueX * 0.75f ? Mathf.Sign(diffX) * 0.35f : 0f;
+                float dirX = Mathf.Abs(diffX) > distanciaAtaqueX * 0.7f ? Mathf.Sign(diffX) * 0.25f : 0f;
                 Vector2 passoAlinhamento = new Vector2(dirX, dirY).normalized * velocidade;
 
                 if (rb != null)
@@ -286,12 +337,24 @@ public class InimigoBeatEmUp : MonoBehaviour
                     rb.linearVelocity = passoAlinhamento;
                 }
                 AtualizarAnimacaoMovimento(true);
-                if (Mathf.Abs(diffX) > 0.01f)
-                {
-                    transform.localScale = new Vector3(Mathf.Sign(diffX), 1f, 1f);
-                }
+                OlharParaPlayer(diffX);
                 return;
             }
+        }
+        else
+        {
+            esperandoPlayerAndar = false;
+        }
+
+        if (esperandoPlayerAndar)
+        {
+            PararMovimento();
+            AtualizarAnimacaoMovimento(false);
+            if (player != null)
+            {
+                OlharParaPlayer(player.position.x - transform.position.x);
+            }
+            return;
         }
 
         if (direcaoAtual.sqrMagnitude < 0.01f)
@@ -307,17 +370,23 @@ public class InimigoBeatEmUp : MonoBehaviour
 
         AtualizarAnimacaoMovimento(true);
 
-        if (Mathf.Abs(passo.x) > 0.02f)
+        if (Mathf.Abs(passo.x) > 0.12f)
         {
             transform.localScale = new Vector3(Mathf.Sign(passo.x), 1f, 1f);
         }
         else if (player != null)
         {
-            float dirPlayerX = player.position.x - transform.position.x;
-            if (Mathf.Abs(dirPlayerX) > 0.01f)
-            {
-                transform.localScale = new Vector3(Mathf.Sign(dirPlayerX), 1f, 1f);
-            }
+            OlharParaPlayer(player.position.x - transform.position.x);
+        }
+    }
+
+    void OlharParaPlayer(float diffX)
+    {
+        if (estaAtacando || estaTomandoDano) return;
+
+        if (Mathf.Abs(diffX) > 0.08f)
+        {
+            transform.localScale = new Vector3(Mathf.Sign(diffX), 1f, 1f);
         }
     }
 
@@ -423,7 +492,7 @@ public class InimigoBeatEmUp : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (estaMorto || estaTomandoDano || velocidadeKnockback.sqrMagnitude > 0.001f) return;
+        if (estaMorto || estaTomandoDano || esperandoPlayerAndar || velocidadeKnockback.sqrMagnitude > 0.001f) return;
 
         if (collision.gameObject.GetComponent<BoxCollider2D>() != null)
         {
@@ -444,7 +513,7 @@ public class InimigoBeatEmUp : MonoBehaviour
 
     private void OnCollisionStay2D(Collision2D collision)
     {
-        if (estaMorto || estaTomandoDano || velocidadeKnockback.sqrMagnitude > 0.001f) return;
+        if (estaMorto || estaTomandoDano || esperandoPlayerAndar || velocidadeKnockback.sqrMagnitude > 0.001f) return;
 
         if (collision.gameObject.GetComponent<BoxCollider2D>() != null)
         {
@@ -460,6 +529,7 @@ public class InimigoBeatEmUp : MonoBehaviour
         vidaAtual = Mathf.Max(vidaAtual, 0);
 
         estaAtacando = false;
+        esperandoPlayerAndar = false;
         DesativarTodasHitboxes();
 
         estaTomandoDano = true;
@@ -487,15 +557,36 @@ public class InimigoBeatEmUp : MonoBehaviour
         }
     }
 
+    void TentarAparecerCoracao()
+    {
+        if (coracaoObjeto == null) return;
+
+        if (Random.value <= chanceDropCoracao)
+        {
+            if (coracaoObjeto.scene.IsValid())
+            {
+                coracaoObjeto.transform.position = transform.position;
+                coracaoObjeto.SetActive(true);
+            }
+            else
+            {
+                Instantiate(coracaoObjeto, transform.position, Quaternion.identity);
+            }
+        }
+    }
+
     void Morrer()
     {
         estaMorto = true;
         estaAtacando = false;
         estaTomandoDano = false;
+        esperandoPlayerAndar = false;
         velocidadeKnockback = Vector2.zero;
         DesativarTodasHitboxes();
         PararMovimento();
         AtualizarAnimacaoMovimento(false);
+
+        TentarAparecerCoracao();
 
         Debug.Log($"{gameObject.name} foi derrotado!");
         gameObject.SetActive(false);
@@ -519,6 +610,11 @@ public class InimigoBeatEmUp : MonoBehaviour
         hitboxAtual = usarSoco1 ? hitboxSoco1 : hitboxSoco2;
         danoHitboxAtual = usarSoco1 ? danoSoco1 : danoSoco2;
         knockbackHitboxAtual = usarSoco1 ? knockbackSoco1 : knockbackSoco2;
+
+        if (hitboxAtual == null)
+        {
+            Debug.LogWarning($"{gameObject.name} tentou atacar com {(usarSoco1 ? "soco1" : "soco2")}, mas a hitbox não está atribuída no Inspector.");
+        }
 
         float agora = Time.time;
         tempoFimAtaque = agora + duracao;
@@ -559,7 +655,20 @@ public class InimigoBeatEmUp : MonoBehaviour
         if (!hitboxOrigem.enabled || hitboxOrigem != hitboxAtual) return;
         if (danoHitboxAtual <= 0) return;
 
-        GameObject alvoPlayer = outro.CompareTag("Player") ? outro.gameObject : (outro.transform.root != null && outro.transform.root.CompareTag("Player") ? outro.transform.root.gameObject : null);
+        GameObject alvoPlayer = null;
+        if (outro.CompareTag("Player"))
+        {
+            alvoPlayer = outro.gameObject;
+        }
+        else if (outro.transform.root != null && outro.transform.root.CompareTag("Player"))
+        {
+            alvoPlayer = outro.transform.root.gameObject;
+        }
+        else if (player != null && (outro.transform == player || outro.transform.IsChildOf(player)))
+        {
+            alvoPlayer = player.gameObject;
+        }
+
         if (alvoPlayer == null) return;
 
         if (!playersAtingidosNoGolpe.Contains(alvoPlayer))
@@ -568,6 +677,7 @@ public class InimigoBeatEmUp : MonoBehaviour
             int dirX = transform.localScale.x >= 0f ? 1 : -1;
 
             PlayerMovement2D playerMov = alvoPlayer.GetComponent<PlayerMovement2D>();
+            if (playerMov == null) playerMov = alvoPlayer.GetComponentInParent<PlayerMovement2D>();
             if (playerMov == null) playerMov = alvoPlayer.GetComponentInChildren<PlayerMovement2D>();
 
             if (playerMov != null)
