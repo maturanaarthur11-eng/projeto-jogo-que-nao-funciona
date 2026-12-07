@@ -1,21 +1,27 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class ProjetilAreaBoss : MonoBehaviour
 {
     [Header("Animação do Projétil")]
-    [Tooltip("Nome do trigger ou estado opcional ao atingir o chão")]
-    public string triggerImpacto = "impacto";
-    public float duracaoAnimacaoImpacto = 0.25f;
+    [Tooltip("Nome do Trigger no Animator do projétil para mudar para 'esparramado no chão'")]
+    public string triggerEsparramado = "esparramar";
+    [Tooltip("Tempo que o projétil fica esparramado no chão antes de sumir")]
+    public float duracaoEsparramadoNoChao = 0.45f;
+
+    [Header("Tamanho da Zona de Aviso = Projétil Esparramado")]
+    [Tooltip("Se marcado, ajusta a zona de aviso no chão para ter o mesmo tamanho do projétil esparramado")]
+    public bool igualarTamanhoAoProjetilEsparramado = true;
+    [Tooltip("Multiplicador do tamanho do projétil esparramado na zona de aviso (1 = tamanho exato)")]
+    public Vector2 multiplicadorTamanhoAviso = Vector2.one;
 
     [Header("Trajetória e Área de Impacto")]
-    [Tooltip("Tempo em segundos que o projétil leva para cair no ponto demarcado")]
     public float tempoQueda = 0.85f;
-    [Tooltip("Altura extra do arco/queda no eixo Y durante o trajeto")]
     public float alturaArco = 2.2f;
-    [Tooltip("Raio/distância ao redor do ponto de impacto que acerta o Player")]
+    [Tooltip("Distância horizontal máxima do centro do impacto até o Player")]
     public float raioDanoImpacto = 1.15f;
+    [Tooltip("Altura da faixa inferior (pés e pernas) a partir da base do Player que sofre dano")]
+    public float alturaFaixaPesPernas = 0.48f;
     public int danoImpacto = 35;
     public float knockbackImpacto = 8f;
 
@@ -23,11 +29,17 @@ public class ProjetilAreaBoss : MonoBehaviour
     private Vector3 alvoChao;
     private GameObject demarcacaoAssociada;
     private Animator animator;
+    private SpriteRenderer spriteRenderer;
     private bool jaConfigurado = false;
 
     void Awake()
     {
         animator = GetComponent<Animator>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null)
+        {
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
     }
 
     public void ConfigurarTrajetoria(
@@ -65,10 +77,7 @@ public class ProjetilAreaBoss : MonoBehaviour
             decorrido += Time.deltaTime;
             float t = Mathf.Clamp01(decorrido / duracao);
 
-            // Interpolação linear entre o ponto de saída e o alvo no chão
             Vector3 basePos = Vector3.Lerp(posicaoInicial, alvoChao, t);
-
-            // Arco parabólico no eixo Y para dar sensação de lançamento e queda
             float arco = 4f * t * (1f - t) * alturaArco;
             transform.position = new Vector3(basePos.x, basePos.y + arco, basePos.z);
 
@@ -76,6 +85,28 @@ public class ProjetilAreaBoss : MonoBehaviour
         }
 
         transform.position = alvoChao;
+
+        if (animator != null && !string.IsNullOrEmpty(triggerEsparramado))
+        {
+            foreach (AnimatorControllerParameter param in animator.parameters)
+            {
+                if (param.name == triggerEsparramado && param.type == AnimatorControllerParameterType.Trigger)
+                {
+                    animator.ResetTrigger(triggerEsparramado);
+                    animator.SetTrigger(triggerEsparramado);
+                    break;
+                }
+            }
+        }
+
+        // Espera 1 frame para o Animator aplicar o sprite/tamanho do projétil esparramado
+        yield return null;
+
+        if (igualarTamanhoAoProjetilEsparramado && demarcacaoAssociada != null)
+        {
+            AjustarDemarcacaoAoTamanhoDoProjetil(demarcacaoAssociada);
+        }
+
         AplicarDanoNaArea();
 
         if (demarcacaoAssociada != null)
@@ -84,21 +115,60 @@ public class ProjetilAreaBoss : MonoBehaviour
             demarcacaoAssociada = null;
         }
 
-        if (animator != null && !string.IsNullOrEmpty(triggerImpacto))
+        yield return new WaitForSeconds(Mathf.Max(0.05f, duracaoEsparramadoNoChao));
+        Destroy(gameObject);
+    }
+
+    void AjustarDemarcacaoAoTamanhoDoProjetil(GameObject marc)
+    {
+        if (marc == null) return;
+
+        Vector2 tamanhoEsparramado = ObterTamanhoAtualProjetil();
+        float larguraAlvo = Mathf.Max(0.1f, tamanhoEsparramado.x * multiplicadorTamanhoAviso.x);
+        float alturaAlvo = Mathf.Max(0.1f, tamanhoEsparramado.y * multiplicadorTamanhoAviso.y);
+
+        SpriteRenderer srMarc = marc.GetComponent<SpriteRenderer>();
+        if (srMarc == null)
         {
-            foreach (AnimatorControllerParameter param in animator.parameters)
+            srMarc = marc.GetComponentInChildren<SpriteRenderer>();
+        }
+
+        if (srMarc != null && srMarc.sprite != null)
+        {
+            Vector2 spriteSize = srMarc.sprite.bounds.size;
+            if (spriteSize.x > 0.0001f && spriteSize.y > 0.0001f)
             {
-                if (param.name == triggerImpacto && param.type == AnimatorControllerParameterType.Trigger)
-                {
-                    animator.ResetTrigger(triggerImpacto);
-                    animator.SetTrigger(triggerImpacto);
-                    yield return new WaitForSeconds(duracaoAnimacaoImpacto);
-                    break;
-                }
+                marc.transform.localScale = new Vector3(
+                    larguraAlvo / spriteSize.x,
+                    alturaAlvo / spriteSize.y,
+                    marc.transform.localScale.z
+                );
+                return;
             }
         }
 
-        Destroy(gameObject);
+        marc.transform.localScale = new Vector3(larguraAlvo, alturaAlvo, marc.transform.localScale.z);
+    }
+
+    Vector2 ObterTamanhoAtualProjetil()
+    {
+        if (spriteRenderer != null)
+        {
+            Bounds b = spriteRenderer.bounds;
+            if (b.size.x > 0.0001f && b.size.y > 0.0001f)
+            {
+                return new Vector2(b.size.x, b.size.y);
+            }
+
+            if (spriteRenderer.sprite != null)
+            {
+                Vector2 s = spriteRenderer.sprite.bounds.size;
+                Vector3 lossy = spriteRenderer.transform.lossyScale;
+                return new Vector2(Mathf.Abs(s.x * lossy.x), Mathf.Abs(s.y * lossy.y));
+            }
+        }
+
+        return new Vector2(raioDanoImpacto * 2f, alturaFaixaPesPernas);
     }
 
     void AplicarDanoNaArea()
@@ -106,8 +176,16 @@ public class ProjetilAreaBoss : MonoBehaviour
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj == null) return;
 
-        float distancia = Vector2.Distance(playerObj.transform.position, alvoChao);
-        if (distancia <= raioDanoImpacto)
+        Collider2D colPlayer = ObterColisorBasePlayer(playerObj);
+        float baseY = colPlayer != null ? colPlayer.bounds.min.y : playerObj.transform.position.y;
+        float topoFaixaInferiorY = baseY + Mathf.Max(0.1f, alturaFaixaPesPernas);
+        float centroXPlayer = colPlayer != null ? colPlayer.bounds.center.x : playerObj.transform.position.x;
+
+        float distHorizontal = Mathf.Abs(centroXPlayer - alvoChao.x);
+        bool dentroLargura = distHorizontal <= raioDanoImpacto;
+        bool encostouNosPesOuPernas = alvoChao.y >= (baseY - 0.35f) && alvoChao.y <= topoFaixaInferiorY;
+
+        if (dentroLargura && encostouNosPesOuPernas)
         {
             PlayerMovement2D playerMov = playerObj.GetComponent<PlayerMovement2D>();
             if (playerMov == null) playerMov = playerObj.GetComponentInParent<PlayerMovement2D>();
@@ -115,10 +193,30 @@ public class ProjetilAreaBoss : MonoBehaviour
 
             if (playerMov != null)
             {
-                int dirKnockback = playerObj.transform.position.x >= alvoChao.x ? 1 : -1;
+                int dirKnockback = centroXPlayer >= alvoChao.x ? 1 : -1;
                 playerMov.ReceberDano(danoImpacto, knockbackImpacto, dirKnockback);
             }
         }
+    }
+
+    Collider2D ObterColisorBasePlayer(GameObject playerObj)
+    {
+        Collider2D[] colliders = playerObj.GetComponentsInChildren<Collider2D>(true);
+        Collider2D melhorColisor = null;
+        float menorBaseY = float.PositiveInfinity;
+
+        foreach (Collider2D col in colliders)
+        {
+            if (col == null || !col.enabled || col.isTrigger) continue;
+
+            if (col.bounds.min.y < menorBaseY)
+            {
+                menorBaseY = col.bounds.min.y;
+                melhorColisor = col;
+            }
+        }
+
+        return melhorColisor;
     }
 
     void OnDestroy()

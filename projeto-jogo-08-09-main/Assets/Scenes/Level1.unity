@@ -614,7 +614,7 @@ Transform:
   m_GameObject: {fileID: 146797570}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.39, y: -5.77, z: 0}
+  m_LocalPosition: {x: 4.39, y: -8.54, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1733,7 +1733,7 @@ MonoBehaviour:
   knockbackChute: 2
   danoCabecada: 100
   knockbackCabecada: 10
-  cabecadaMataNaHora: 1
+  cabecadaMataNaHora: 0
   teclaCorridaCabecada: 107
   triggerCorridaCabecada: isCorridaCabecada
   triggerCabecada: isCabecada
@@ -1751,7 +1751,7 @@ MonoBehaviour:
   inicioHitboxSoco2: 0.14
   duracaoHitboxSoco2: 0.2
   duracaoChute: 0.45
-  inicioHitboxChute: 0.1
+  inicioHitboxChute: 0.4
   duracaoHitboxChute: 0.18
   janelaCombo: 0.25
 --- !u!95 &302203549
@@ -7053,7 +7053,7 @@ Transform:
   m_GameObject: {fileID: 1585795742}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.7399998, y: 0, z: 0}
+  m_LocalPosition: {x: -1.7399998, y: -9.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7071,11 +7071,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aab6818f2bf06c46bde4e67b021ef5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjetilAreaBoss
-  triggerImpacto: impacto
-  duracaoAnimacaoImpacto: 0.25
+  triggerEsparramado: esparramar
+  duracaoEsparramadoNoChao: 0.45
+  igualarTamanhoAoProjetilEsparramado: 0
+  multiplicadorTamanhoAviso: {x: 5, y: 5}
   tempoQueda: 0.85
-  alturaArco: 2.2
-  raioDanoImpacto: 1.15
+  alturaArco: 3
+  raioDanoImpacto: 2
+  alturaFaixaPesPernas: 0.6
   danoImpacto: 35
   knockbackImpacto: 8
 --- !u!1 &1596362768
@@ -8923,7 +8926,7 @@ Transform:
   m_GameObject: {fileID: 2137943747}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 29.2, y: -1.86, z: 0}
+  m_LocalPosition: {x: 30.3, y: -1.82, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -9016,6 +9019,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossFinal2D
   player: {fileID: 302203546}
+  pontoLancamentoProjeteis: {fileID: 0}
   heartObjeto: {fileID: 0}
   chanceDropHeart: 1
   offsetDropHeart: {x: 1.2, y: 0, z: 0}
@@ -9024,11 +9028,12 @@ MonoBehaviour:
   offsetOrdemBase: 1
   ordemMinima: -40
   ordemMaxima: 40
-  vidaMaxima: 500
-  vidaAtual: 500
-  alcanceAtaqueNormalX: 3.5
+  vidaMaxima: 1000
+  vidaAtual: 1000
+  distanciaPertoAtaqueNormalX: 3
   margemY: 0.45
   cooldownAtaqueNormal: 1.1
+  cancelarCarregamentoEspecialAoChegarPerto: 1
   paramIdle: idle
   triggerHurt: isDano
   triggerAtaqueNormal: ataqueNormal
@@ -9043,16 +9048,20 @@ MonoBehaviour:
   duracaoAtaqueNormal: 0.45
   inicioHitboxNormal: 0.12
   duracaoHitboxNormal: 0.16
-  ataquesNormaisAntesDoEspecial: 3
+  modeloProjetil: {fileID: 1585795742}
+  modeloDemarcacaoArea: {fileID: 0}
+  tamanhoQuadradoDemarcacao: {x: 3.2, y: 1.2}
+  sincronizarAreaDanoComQuadrado: 1
+  usarAnimationEventParaLancar: 1
+  cooldownEspecialLonge: 2.4
   duracaoCarregamentoEspecial: 1.1
-  duracaoAtaqueEspecial: 0.65
-  velocidadeAvancoEspecial: 7.5
-  avancarNaDirecaoDoOlharNoEspecial: 0
-  hitboxEspecial: {fileID: 0}
-  danoEspecial: 38
-  knockbackEspecial: 9
-  inicioHitboxEspecial: 0.1
-  duracaoHitboxEspecial: 0.3
+  duracaoAnimacaoLancamento: 0.55
+  tempoQuedaProjeteis: 0.85
+  danoProjetil: 35
+  knockbackProjetil: 8
+  faixaXEsquerdaChao: {x: -6.5, y: -1.5}
+  faixaOffsetYChao: {x: -1.4, y: 1.4}
+  distanciaMinimaEntreAlvos: 1.4
 --- !u!95 &2137943753
 Animator:
   serializedVersion: 7

@@ -124,6 +124,7 @@ public class PlayerMovement2D : MonoBehaviour
     private float tempoAtivarHitbox = -1f;
     private float tempoDesativarHitbox = -1f;
     private readonly HashSet<InimigoBeatEmUp> inimigosAtingidosNoGolpe = new HashSet<InimigoBeatEmUp>();
+    private readonly HashSet<BossFinalBeatEmUp> bossesAtingidosNoGolpe = new HashSet<BossFinalBeatEmUp>();
 
     private CanvasGroup canvasGroupDerrota;
     private Image imagemFundoDerrota;
@@ -375,6 +376,20 @@ public class PlayerMovement2D : MonoBehaviour
             }
         }
 
+        BossFinalBeatEmUp[] bosses = FindObjectsByType<BossFinalBeatEmUp>(FindObjectsSortMode.None);
+        foreach (BossFinalBeatEmUp boss in bosses)
+        {
+            if (boss == null || !boss.gameObject.activeInHierarchy) continue;
+
+            float deltaX = (boss.transform.position.x - transform.position.x) * direcaoOlharAtual;
+            float deltaY = Mathf.Abs(boss.transform.position.y - transform.position.y);
+
+            if (deltaX >= -0.8f && deltaX <= distanciaDeteccaoInimigo && deltaY <= margemYDeteccao)
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -385,6 +400,7 @@ public class PlayerMovement2D : MonoBehaviour
         estaAtacando = true;
         golpeAtualEhCabecada = true;
         inimigosAtingidosNoGolpe.Clear();
+        bossesAtingidosNoGolpe.Clear();
 
         if (rb != null)
         {
@@ -781,6 +797,7 @@ public class PlayerMovement2D : MonoBehaviour
         if (!hitboxAtual.enabled && tempoAtivarHitbox >= 0f && Time.time >= tempoAtivarHitbox && Time.time < tempoDesativarHitbox)
         {
             inimigosAtingidosNoGolpe.Clear();
+            bossesAtingidosNoGolpe.Clear();
             hitboxAtual.enabled = true;
         }
         else if (hitboxAtual.enabled && Time.time >= tempoDesativarHitbox)
@@ -816,6 +833,29 @@ public class PlayerMovement2D : MonoBehaviour
             {
                 FinalizarCabecadaParaIdle();
             }
+            return;
+        }
+
+        BossFinalBeatEmUp boss = outro.GetComponent<BossFinalBeatEmUp>();
+        if (boss == null)
+        {
+            boss = outro.GetComponentInParent<BossFinalBeatEmUp>();
+        }
+        if (boss == null)
+        {
+            boss = outro.GetComponentInChildren<BossFinalBeatEmUp>();
+        }
+
+        if (boss != null && !bossesAtingidosNoGolpe.Contains(boss))
+        {
+            bossesAtingidosNoGolpe.Add(boss);
+            int dirX = facingRight ? 1 : -1;
+            boss.ReceberDano(danoHitboxAtual, knockbackHitboxAtual, dirX);
+
+            if (golpeAtualEhCabecada && cabecadaMataNaHora)
+            {
+                FinalizarCabecadaParaIdle();
+            }
         }
     }
 
@@ -841,6 +881,7 @@ public class PlayerMovement2D : MonoBehaviour
         etapaCombo = etapa;
         proximoGolpeNaFila = false;
         inimigosAtingidosNoGolpe.Clear();
+        bossesAtingidosNoGolpe.Clear();
 
         string triggerAtivo = "isSoco";
         float duracao = duracaoSoco1;
@@ -900,6 +941,7 @@ public class PlayerMovement2D : MonoBehaviour
         tempoAtivarHitbox = -1f;
         tempoDesativarHitbox = -1f;
         inimigosAtingidosNoGolpe.Clear();
+        bossesAtingidosNoGolpe.Clear();
     }
 
     void ResetarCombo()
@@ -1009,14 +1051,12 @@ Shader ""Hidden/EfeitoPretoEBrancoSimples""
             shader = tempMat.shader;
         }
 
-        // Compila o shader embutido de escala de cinza se possível
         Shader compilado = ShaderUtilOrFallback();
         materialPB = new Material(compilado);
     }
 
     private Shader ShaderUtilOrFallback()
     {
-        // Cria um material a partir de shader padrão de tela caso não use URP post-processing
         Shader blitShader = Shader.Find("Hidden/BlitCopy");
         return blitShader != null ? blitShader : Shader.Find("Sprites/Default");
     }
@@ -1029,7 +1069,6 @@ Shader ""Hidden/EfeitoPretoEBrancoSimples""
             return;
         }
 
-        // Usa uma RenderTexture temporária com cor cinza via shader se disponível
         Graphics.Blit(source, destination, materialPB);
     }
 
