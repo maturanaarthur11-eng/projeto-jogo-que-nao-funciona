@@ -61,8 +61,8 @@ public class PlayerMovement2D : MonoBehaviour
     public string triggerCabecada = "isCabecada";
     public float velocidadeCorrida = 11f;
     public float distanciaMaximaCorrida = 5f;
-    public float distanciaDeteccaoInimigo = 2.0f;
-    public float margemYDeteccao = 1.5f;
+    public float distanciaDeteccaoInimigo = 2.4f;
+    public float margemYDeteccao = 1.8f;
     public float duracaoCabecada = 0.35f;
     public float inicioHitboxCabecada = 0f;
     public float duracaoHitboxCabecada = 0.25f;
@@ -130,6 +130,7 @@ public class PlayerMovement2D : MonoBehaviour
         if (rb != null)
         {
             rb.gravityScale = 0f;
+            rb.freezeRotation = true;
         }
 
         if (barraDeVida != null)
@@ -185,7 +186,6 @@ public class PlayerMovement2D : MonoBehaviour
     {
         if (!ordenarPorEixoY || spriteRenderer == null) return;
 
-        // Menor Y (mais baixo na tela) -> maior sortingOrder (fica na frente)
         spriteRenderer.sortingOrder = Mathf.RoundToInt(transform.position.y * multiplicadorOrdemY) + offsetOrdemBase;
     }
 
@@ -264,7 +264,7 @@ public class PlayerMovement2D : MonoBehaviour
             ResetarCombo();
         }
 
-        if (!estaTomandoDano && !estaAtacando && !estaCorrendoParaCabecada && Input.GetKeyDown(teclaCorridaCabecada))
+        if (!estaTomandoDano && !estaCorrendoParaCabecada && !executandoCabecada && Input.GetKeyDown(teclaCorridaCabecada))
         {
             IniciarCorridaCabecada();
         }
@@ -354,7 +354,7 @@ public class PlayerMovement2D : MonoBehaviour
             float deltaX = (inimigo.transform.position.x - transform.position.x) * direcaoOlharAtual;
             float deltaY = Mathf.Abs(inimigo.transform.position.y - transform.position.y);
 
-            if (deltaX >= -0.35f && deltaX <= distanciaDeteccaoInimigo && deltaY <= margemYDeteccao)
+            if (deltaX >= -0.8f && deltaX <= distanciaDeteccaoInimigo && deltaY <= margemYDeteccao)
             {
                 return true;
             }
@@ -379,6 +379,11 @@ public class PlayerMovement2D : MonoBehaviour
         hitboxAtual = hitboxCabecada;
         danoHitboxAtual = danoCabecada;
         knockbackHitboxAtual = knockbackCabecada;
+
+        if (hitboxAtual == null)
+        {
+            Debug.LogWarning("Hitbox da cabeçada não está atribuída no PlayerMovement2D.");
+        }
 
         float agora = Time.time;
         tempoFimCabecada = agora + duracaoCabecada;
@@ -727,13 +732,12 @@ public class PlayerMovement2D : MonoBehaviour
 
         if (estaCorrendoParaCabecada)
         {
-            Vector2 passoCorrida = new Vector2(direcaoOlharAtual * velocidadeCorrida, 0f);
-            rb.MovePosition(rb.position + passoCorrida * Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector2(direcaoOlharAtual * velocidadeCorrida, 0f);
             return;
         }
 
         Vector2 direcao = (estaAtacando || estaTomandoDano || executandoCabecada) ? Vector2.zero : movement.normalized;
-        rb.MovePosition(rb.position + direcao * moveSpeed * Time.fixedDeltaTime);
+        rb.linearVelocity = direcao * moveSpeed;
     }
 
     void Flip()

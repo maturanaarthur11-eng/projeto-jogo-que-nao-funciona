@@ -6,12 +6,24 @@ public class CoracaoCura2D : MonoBehaviour
     [Tooltip("Porcentagem da vida máxima que o coração cura (0.20 = 20%)")]
     [Range(0f, 1f)] public float porcentagemCura = 0.20f;
 
-    [Tooltip("Se marcado, desativa o objeto em vez de destruir (ideal para objeto reaproveitável da Hierarchy)")]
-    public bool desativarAoColetar = true;
+    [Tooltip("Se marcado, desativa o objeto em vez de destruir (use apenas para objeto único fixo na cena)")]
+    public bool desativarAoColetar = false;
+
+    private bool jaColetado = false;
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other == null) return;
+        TentarColetar(other);
+    }
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        TentarColetar(other);
+    }
+
+    private void TentarColetar(Collider2D other)
+    {
+        if (jaColetado || other == null) return;
 
         GameObject alvoPlayer = null;
         if (other.CompareTag("Player"))
@@ -31,6 +43,7 @@ public class CoracaoCura2D : MonoBehaviour
 
         if (playerMov != null)
         {
+            jaColetado = true;
             playerMov.CurarPorcentagem(porcentagemCura);
             ConsumirCoracao();
         }

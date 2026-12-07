@@ -168,6 +168,7 @@ GameObject:
   - component: {fileID: 146797571}
   - component: {fileID: 146797574}
   - component: {fileID: 146797575}
+  - component: {fileID: 146797576}
   m_Layer: 0
   m_Name: Heart
   m_TagString: Untagged
@@ -242,8 +243,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: -1044853227
+  m_SortingLayer: 1
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -5932754132563521001, guid: b86afdbd071e1a241bd1a8dc066f7ead, type: 3}
@@ -320,7 +321,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0.026283741, y: 0.13141966}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -330,8 +331,35 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.0666667, y: 1.0666667}
+  m_Size: {x: 0.6461239, y: 0.8038273}
   m_EdgeRadius: 0
+--- !u!50 &146797576
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146797570}
+  m_BodyType: 1
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
 --- !u!1 &203611995
 GameObject:
   m_ObjectHideFlags: 0
@@ -523,8 +551,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InimigoBeatEmUp
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50
@@ -825,7 +854,7 @@ GameObject:
   - component: {fileID: 302203550}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -948,7 +977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb8a60b951ed935449c3adf58cb3fc0a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  moveSpeed: 5
+  moveSpeed: 4
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: 0
@@ -965,14 +994,14 @@ MonoBehaviour:
   textoDerrota: {fileID: 0}
   hitboxSoco1: {fileID: 391531999}
   hitboxSoco2: {fileID: 390607698}
-  hitboxChute: {fileID: 0}
-  hitboxCabecada: {fileID: 0}
+  hitboxChute: {fileID: 508538529}
+  hitboxCabecada: {fileID: 353605320}
   danoSoco1: 30
   knockbackSoco1: 1
   danoSoco2: 40
   knockbackSoco2: 1
   danoChute: 30
-  knockbackChute: 7.5
+  knockbackChute: 2
   danoCabecada: 100
   knockbackCabecada: 10
   cabecadaMataNaHora: 1
@@ -981,7 +1010,7 @@ MonoBehaviour:
   triggerCabecada: isCabecada
   velocidadeCorrida: 11
   distanciaMaximaCorrida: 5
-  distanciaDeteccaoInimigo: 2
+  distanciaDeteccaoInimigo: 1.2
   margemYDeteccao: 1.5
   duracaoCabecada: 0.35
   inicioHitboxCabecada: 0
@@ -1208,7 +1237,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.3673334, y: 0.037116468}
+  m_Offset: {x: -0.26219845, y: 0.2079621}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -1218,7 +1247,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.83844566, y: 0.57714117}
+  m_Size: {x: 0.62817, y: 0.6034256}
   m_EdgeRadius: 0
 --- !u!1 &355212042
 GameObject:
@@ -1254,8 +1283,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControleDoInimigo
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50
@@ -2067,8 +2097,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControleDoInimigo
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50
@@ -2937,8 +2968,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControleDoInimigo
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50
@@ -3007,8 +3039,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InimigoBeatEmUp
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50
@@ -3327,8 +3360,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControleDoInimigo
   player: {fileID: 302203546}
-  coracaoObjeto: {fileID: 0}
-  chanceDropCoracao: 0.25
+  heartObjeto: {fileID: 146797570}
+  chanceDropHeart: 0.25
+  offsetDropHeart: {x: 1.2, y: 0, z: 0}
   ordenarPorEixoY: 1
   multiplicadorOrdemY: -10
   offsetOrdemBase: -50

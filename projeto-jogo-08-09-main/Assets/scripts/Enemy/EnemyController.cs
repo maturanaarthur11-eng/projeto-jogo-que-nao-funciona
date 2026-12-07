@@ -5,9 +5,11 @@ public class InimigoBeatEmUp : MonoBehaviour
 {
     [Header("Referências")]
     public Transform player;
-    [Tooltip("Objeto de coração na Hierarchy (ou Prefab) que pode aparecer ao derrotar o inimigo")]
-    public GameObject coracaoObjeto;
-    [Range(0f, 1f)] public float chanceDropCoracao = 0.25f;
+    [Tooltip("Arraste aqui o Prefab do Heart (ou um objeto da Hierarchy)")]
+    public GameObject heartObjeto;
+    [Range(0f, 1f)] public float chanceDropHeart = 0.25f;
+    [Tooltip("Deslocamento em relação à posição do inimigo ao dropar o Heart (X positivo = direita)")]
+    public Vector3 offsetDropHeart = new Vector3(1.2f, 0f, 0f);
 
     [Header("Profundidade / Ordem de Renderização (Eixo Y)")]
     public bool ordenarPorEixoY = true;
@@ -32,9 +34,9 @@ public class InimigoBeatEmUp : MonoBehaviour
     [Tooltip("Distância do Player considerada 'bem perto' para disputar vaga")]
     public float raioPertoDoPlayer = 2.8f;
     public float velocidade = 3f;
-    public float distanciaAtaqueX = 1.35f; // Distância horizontal para bater
-    public float margemY = 0.45f;         // Tolerância vertical para aceitar o golpe
-    public float cooldownAtaque = 0.65f;   // Pausa entre golpes
+    public float distanciaAtaqueX = 1.35f;
+    public float margemY = 0.45f;
+    public float cooldownAtaque = 0.65f;
     [Tooltip("Deslocamento mínimo do Player para o inimigo considerar que ele andou")]
     public float toleranciaMovimentoPlayer = 0.08f;
 
@@ -106,11 +108,6 @@ public class InimigoBeatEmUp : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
-
-        if (coracaoObjeto != null && coracaoObjeto.scene.IsValid())
-        {
-            coracaoObjeto.SetActive(false);
-        }
 
         if (rb != null)
         {
@@ -557,20 +554,23 @@ public class InimigoBeatEmUp : MonoBehaviour
         }
     }
 
-    void TentarAparecerCoracao()
+    void TentarDroparHeart()
     {
-        if (coracaoObjeto == null) return;
+        if (heartObjeto == null) return;
 
-        if (Random.value <= chanceDropCoracao)
+        if (Random.value <= chanceDropHeart)
         {
-            if (coracaoObjeto.scene.IsValid())
+            Vector3 posicaoDrop = transform.position + offsetDropHeart;
+
+            if (!heartObjeto.scene.IsValid())
             {
-                coracaoObjeto.transform.position = transform.position;
-                coracaoObjeto.SetActive(true);
+                GameObject novoHeart = Instantiate(heartObjeto, posicaoDrop, Quaternion.identity);
+                novoHeart.SetActive(true);
             }
             else
             {
-                Instantiate(coracaoObjeto, transform.position, Quaternion.identity);
+                GameObject novoHeart = Instantiate(heartObjeto, posicaoDrop, Quaternion.identity);
+                novoHeart.SetActive(true);
             }
         }
     }
@@ -586,7 +586,7 @@ public class InimigoBeatEmUp : MonoBehaviour
         PararMovimento();
         AtualizarAnimacaoMovimento(false);
 
-        TentarAparecerCoracao();
+        TentarDroparHeart();
 
         Debug.Log($"{gameObject.name} foi derrotado!");
         gameObject.SetActive(false);
