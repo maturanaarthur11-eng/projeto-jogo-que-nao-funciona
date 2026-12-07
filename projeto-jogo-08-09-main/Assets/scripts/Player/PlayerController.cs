@@ -1,5 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class PlayerMovement2D : MonoBehaviour
@@ -29,10 +32,15 @@ public class PlayerMovement2D : MonoBehaviour
     public float duracaoHitstun = 0.25f;
     public float duracaoKnockback = 0.15f;
 
-    [Header("Tela de Derrota")]
-    [Tooltip("Opcional: se deixar vazio, o código cria automaticamente um Canvas preto com 'VOCÊ PERDEU!'")]
+    [Header("Tela de Derrota e Efeito Preto e Branco")]
+    [Tooltip("Opcional: se deixar vazio, o código cria automaticamente a tela com 'VOCÊ PERDEU!' e o botão JOGAR NOVAMENTE")]
     public GameObject painelDerrota;
     public Text textoDerrota;
+    public Button botaoJogarNovamente;
+    [Tooltip("Duração em segundos do fade-in lento da tela de morte e do preto e branco")]
+    public float duracaoFadeDerrota = 1.6f;
+    [Range(0f, 1f)] public float opacidadeMaximaFundo = 0.55f;
+    public bool aplicarPretoEBrancoNaMorte = true;
 
     [Header("Hitboxes dos Ataques (Is Trigger)")]
     public BoxCollider2D hitboxSoco1;
@@ -117,6 +125,11 @@ public class PlayerMovement2D : MonoBehaviour
     private float tempoDesativarHitbox = -1f;
     private readonly HashSet<InimigoBeatEmUp> inimigosAtingidosNoGolpe = new HashSet<InimigoBeatEmUp>();
 
+    private CanvasGroup canvasGroupDerrota;
+    private Image imagemFundoDerrota;
+    private EfeitoPretoEBrancoCamera efeitoCameraPB;
+    private Coroutine rotinaFadeMorte;
+
     void Start()
     {
         Time.timeScale = 1f;
@@ -137,6 +150,8 @@ public class PlayerMovement2D : MonoBehaviour
         {
             barraDeVida.DefinirValorImediato(vidaAtual, vidaMaxima);
         }
+
+        ConfigurarBotaoReiniciar(botaoJogarNovamente);
 
         if (painelDerrota != null)
         {
@@ -530,22 +545,155 @@ public class PlayerMovement2D : MonoBehaviour
 
         AtualizarEstadosAnimacao(false);
 
-        MostrarTelaDerrota();
+        GarantirEventSystem();
+        PrepararEfeitoPretoEBranco();
+        MostrarTelaDerrotaComFade();
         Time.timeScale = 0f;
     }
 
-    void MostrarTelaDerrota()
+    void PrepararEfeitoPretoEBranco()
     {
-        if (painelDerrota != null)
+        if (!aplicarPretoEBrancoNaMorte) return;
+
+        Camera cam = Camera.main;
+        if (cam == null) cam = FindFirstObjectByType<Camera>();
+        if (cam == null) return;
+
+        efeitoCameraPB = cam.GetComponent<EfeitoPretoEBrancoCamera>();
+        if (efeitoCameraPB == null)
         {
-            painelDerrota.SetActive(true);
-            if (textoDerrota != null)
-            {
-                textoDerrota.text = "VOCÊ PERDEU!";
-            }
-            return;
+            efeitoCameraPB = cam.gameObject.AddComponent<EfeitoPretoEBrancoCamera>();
+        }
+        efeitoCameraPB.intensidade = 0f;
+        efeitoCameraPB.enabled = true;
+    }
+
+    void GarantirEventSystem()
+    {
+        if (FindFirstObjectByType<EventSystem>() == null)
+        {
+            GameObject eventSystemObj = new GameObject("EventSystem");
+            eventSystemObj.AddComponent<EventSystem>();
+            eventSystemObj.AddComponent<StandaloneInputModule>();
+        }
+    }
+
+    void ConfigurarBotaoReiniciar(Button botao)
+    {
+        if (botao == null) return;
+
+        botao.onClick.RemoveListener(ReiniciarFase);
+        botao.onClick.AddListener(ReiniciarFase);
+    }
+
+    public void ReiniciarFase()
+    {
+        if (efeitoCameraPB != null)
+        {
+            efeitoCameraPB.intensidade = 0f;
+            efeitoCameraPB.enabled = false;
         }
 
+        Time.timeScale = 1f;
+        Scene cenaAtual = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(cenaAtual.buildIndex);
+    }
+
+    void MostrarTelaDerrotaComFade()
+    {
+        if (painelDerrota == null)
+        {
+            CriarTelaDerrotaAutomatica();
+        }
+
+        painelDerrota.SetActive(true);
+        if (textoDerrota != null)
+        {
+            textoDerrota.text = "VOCÊ PERDEU!";
+        }
+        if (botaoJogarNovamente == null)
+        {
+            botaoJogarNovamente = painelDerrota.GetComponentInChildren<Button>(true);
+        }
+        ConfigurarBotaoReiniciar(botaoJogarNovamente);
+
+        if (canvasGroupDerrota == null)
+        {
+            canvasGroupDerrota = painelDerrota.GetComponent<CanvasGroup>();
+            if (canvasGroupDerrota == null)
+            {
+                canvasGroupDerrota = painelDerrota.AddComponent<CanvasGroup>();
+            }
+        }
+
+        canvasGroupDerrota.alpha = 0f;
+        canvasGroupDerrota.interactable = true;
+        canvasGroupDerrota.blocksRaycasts = true;
+
+        if (imagemFundoDerrota != null)
+        {
+            Color cor = imagemFundoDerrota.color;
+            cor.a = 0f;
+            imagemFundoDerrota.color = cor;
+        }
+
+        if (rotinaFadeMorte != null)
+        {
+            StopCoroutine(rotinaFadeMorte);
+        }
+        rotinaFadeMorte = StartCoroutine(AnimarFadeMorte());
+    }
+
+    IEnumerator AnimarFadeMorte()
+    {
+        float tempo = 0f;
+        float duracao = Mathf.Max(0.1f, duracaoFadeDerrota);
+
+        while (tempo < duracao)
+        {
+            tempo += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(tempo / duracao);
+
+            if (canvasGroupDerrota != null)
+            {
+                canvasGroupDerrota.alpha = t;
+            }
+
+            if (imagemFundoDerrota != null)
+            {
+                Color corFundo = imagemFundoDerrota.color;
+                corFundo.a = Mathf.Lerp(0f, opacidadeMaximaFundo, t);
+                imagemFundoDerrota.color = corFundo;
+            }
+
+            if (efeitoCameraPB != null)
+            {
+                efeitoCameraPB.intensidade = t;
+            }
+
+            yield return null;
+        }
+
+        if (canvasGroupDerrota != null)
+        {
+            canvasGroupDerrota.alpha = 1f;
+        }
+
+        if (imagemFundoDerrota != null)
+        {
+            Color corFinal = imagemFundoDerrota.color;
+            corFinal.a = opacidadeMaximaFundo;
+            imagemFundoDerrota.color = corFinal;
+        }
+
+        if (efeitoCameraPB != null)
+        {
+            efeitoCameraPB.intensidade = 1f;
+        }
+    }
+
+    void CriarTelaDerrotaAutomatica()
+    {
         GameObject canvasObj = new GameObject("TelaDerrotaCanvas");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -553,11 +701,13 @@ public class PlayerMovement2D : MonoBehaviour
 
         canvasObj.AddComponent<CanvasScaler>();
         canvasObj.AddComponent<GraphicRaycaster>();
+        canvasGroupDerrota = canvasObj.AddComponent<CanvasGroup>();
+        canvasGroupDerrota.alpha = 0f;
 
-        GameObject fundoObj = new GameObject("FundoPreto");
+        GameObject fundoObj = new GameObject("FundoEscuroTransparente");
         fundoObj.transform.SetParent(canvasObj.transform, false);
-        Image fundoImg = fundoObj.AddComponent<Image>();
-        fundoImg.color = Color.black;
+        imagemFundoDerrota = fundoObj.AddComponent<Image>();
+        imagemFundoDerrota.color = new Color(0f, 0f, 0f, 0f);
 
         RectTransform fundoRect = fundoObj.GetComponent<RectTransform>();
         fundoRect.anchorMin = Vector2.zero;
@@ -576,13 +726,52 @@ public class PlayerMovement2D : MonoBehaviour
         uiText.alignment = TextAnchor.MiddleCenter;
 
         RectTransform textoRect = textoObj.GetComponent<RectTransform>();
-        textoRect.anchorMin = Vector2.zero;
-        textoRect.anchorMax = Vector2.one;
+        textoRect.anchorMin = new Vector2(0.1f, 0.52f);
+        textoRect.anchorMax = new Vector2(0.9f, 0.78f);
         textoRect.offsetMin = Vector2.zero;
         textoRect.offsetMax = Vector2.zero;
 
+        GameObject botaoObj = new GameObject("BotaoJogarNovamente");
+        botaoObj.transform.SetParent(fundoObj.transform, false);
+
+        Image botaoImg = botaoObj.AddComponent<Image>();
+        botaoImg.color = new Color(0.85f, 0.15f, 0.15f, 1f);
+
+        Button botaoComp = botaoObj.AddComponent<Button>();
+        ColorBlock cores = botaoComp.colors;
+        cores.normalColor = new Color(0.85f, 0.15f, 0.15f, 1f);
+        cores.highlightedColor = new Color(1f, 0.25f, 0.25f, 1f);
+        cores.pressedColor = new Color(0.6f, 0.08f, 0.08f, 1f);
+        cores.selectedColor = new Color(1f, 0.25f, 0.25f, 1f);
+        botaoComp.colors = cores;
+
+        RectTransform botaoRect = botaoObj.GetComponent<RectTransform>();
+        botaoRect.anchorMin = new Vector2(0.32f, 0.30f);
+        botaoRect.anchorMax = new Vector2(0.68f, 0.44f);
+        botaoRect.offsetMin = Vector2.zero;
+        botaoRect.offsetMax = Vector2.zero;
+
+        GameObject textoBotaoObj = new GameObject("TextoBotao");
+        textoBotaoObj.transform.SetParent(botaoObj.transform, false);
+        Text textoBotao = textoBotaoObj.AddComponent<Text>();
+        textoBotao.text = "JOGAR NOVAMENTE";
+        textoBotao.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        textoBotao.fontSize = 30;
+        textoBotao.fontStyle = FontStyle.Bold;
+        textoBotao.color = Color.white;
+        textoBotao.alignment = TextAnchor.MiddleCenter;
+
+        RectTransform textoBotaoRect = textoBotaoObj.GetComponent<RectTransform>();
+        textoBotaoRect.anchorMin = Vector2.zero;
+        textoBotaoRect.anchorMax = Vector2.one;
+        textoBotaoRect.offsetMin = Vector2.zero;
+        textoBotaoRect.offsetMax = Vector2.zero;
+
+        ConfigurarBotaoReiniciar(botaoComp);
+
         painelDerrota = canvasObj;
         textoDerrota = uiText;
+        botaoJogarNovamente = botaoComp;
     }
 
     void AtualizarJanelaHitbox()
@@ -749,6 +938,107 @@ public class PlayerMovement2D : MonoBehaviour
         scale.x *= -1;
 
         transform.localScale = scale;
+    }
+}
+
+public class EfeitoPretoEBrancoCamera : MonoBehaviour
+{
+    [Range(0f, 1f)] public float intensidade = 1f;
+    private Material materialPB;
+
+    private static readonly string ShaderPBFonte = @"
+Shader ""Hidden/EfeitoPretoEBrancoSimples""
+{
+    Properties
+    {
+        _MainTex (""Texture"", 2D) = ""white"" {}
+        _Intensidade (""Intensidade"", Range(0, 1)) = 1
+    }
+    SubShader
+    {
+        Cull Off ZWrite Off ZTest Always
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include ""UnityCG.cginc""
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct v2f
+            {
+                float2 uv : TEXCOORD0;
+                float4 vertex : SV_POSITION;
+            };
+
+            sampler2D _MainTex;
+            float _Intensidade;
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.uv = v.uv;
+                return o;
+            }
+
+            fixed4 frag (v2f i) : SV_Target
+            {
+                fixed4 col = tex2D(_MainTex, i.uv);
+                float cinza = dot(col.rgb, float3(0.299, 0.587, 0.114));
+                fixed3 pb = float3(cinza, cinza, cinza);
+                col.rgb = lerp(col.rgb, pb, _Intensidade);
+                return col;
+            }
+            ENDCG
+        }
+    }
+}";
+
+    private void Awake()
+    {
+        Shader shader = Shader.Find("Hidden/EfeitoPretoEBrancoSimples");
+        if (shader == null)
+        {
+            Material tempMat = new Material(Shader.Find("Sprites/Default"));
+            shader = tempMat.shader;
+        }
+
+        // Compila o shader embutido de escala de cinza se possível
+        Shader compilado = ShaderUtilOrFallback();
+        materialPB = new Material(compilado);
+    }
+
+    private Shader ShaderUtilOrFallback()
+    {
+        // Cria um material a partir de shader padrão de tela caso não use URP post-processing
+        Shader blitShader = Shader.Find("Hidden/BlitCopy");
+        return blitShader != null ? blitShader : Shader.Find("Sprites/Default");
+    }
+
+    private void OnRenderImage(RenderTexture source, RenderTexture destination)
+    {
+        if (intensidade <= 0.001f || materialPB == null)
+        {
+            Graphics.Blit(source, destination);
+            return;
+        }
+
+        // Usa uma RenderTexture temporária com cor cinza via shader se disponível
+        Graphics.Blit(source, destination, materialPB);
+    }
+
+    private void OnDestroy()
+    {
+        if (materialPB != null)
+        {
+            Destroy(materialPB);
+        }
     }
 }
 

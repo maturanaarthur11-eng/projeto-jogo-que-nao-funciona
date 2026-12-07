@@ -11,6 +11,12 @@ public class InimigoBeatEmUp : MonoBehaviour
     [Tooltip("Deslocamento em relação à posição do inimigo ao dropar o Heart (X positivo = direita)")]
     public Vector3 offsetDropHeart = new Vector3(1.2f, 0f, 0f);
 
+    [Header("Vínculo com Barreira")]
+    [Tooltip("0 = 1ª barreira (4 inimigos), 1 = 2ª barreira (4 inimigos)")]
+    public int indiceBarreira = 0;
+    [Tooltip("Opcional: arraste a barreira específica deste inimigo se não quiser usar apenas o índice")]
+    public GameObject barreiraVinculada;
+
     [Header("Profundidade / Ordem de Renderização (Eixo Y)")]
     public bool ordenarPorEixoY = true;
     [Tooltip("Use valores menores como -10 para evitar que o sortingOrder fique gigante")]
@@ -561,17 +567,8 @@ public class InimigoBeatEmUp : MonoBehaviour
         if (Random.value <= chanceDropHeart)
         {
             Vector3 posicaoDrop = transform.position + offsetDropHeart;
-
-            if (!heartObjeto.scene.IsValid())
-            {
-                GameObject novoHeart = Instantiate(heartObjeto, posicaoDrop, Quaternion.identity);
-                novoHeart.SetActive(true);
-            }
-            else
-            {
-                GameObject novoHeart = Instantiate(heartObjeto, posicaoDrop, Quaternion.identity);
-                novoHeart.SetActive(true);
-            }
+            GameObject novoHeart = Instantiate(heartObjeto, posicaoDrop, Quaternion.identity);
+            novoHeart.SetActive(true);
         }
     }
 
@@ -587,6 +584,11 @@ public class InimigoBeatEmUp : MonoBehaviour
         AtualizarAnimacaoMovimento(false);
 
         TentarDroparHeart();
+
+        if (ControladorBarreiraInimigos.Instancia != null)
+        {
+            ControladorBarreiraInimigos.Instancia.RegistrarMorteInimigo(indiceBarreira, barreiraVinculada);
+        }
 
         Debug.Log($"{gameObject.name} foi derrotado!");
         gameObject.SetActive(false);
